@@ -1,6 +1,7 @@
 import { Then, When, Given } from "@cucumber/cucumber";
 import assert from "node:assert";
 import { AbandonPage, RelyingPartyPage } from "../pages/index.js";
+import { assertPagePath } from "../support/assertPagePath.js";
 
 Given("they choose to abandon", async function () {
   const abandonPage = new AbandonPage(this.page);
@@ -19,12 +20,12 @@ When("they click continue from abandon", async function () {
 
 Then("they should see the abandon page", function () {
   const abandonPage = new AbandonPage(this.page);
-  assert.strictEqual(abandonPage.isCurrentPage(), true);
+  assertPagePath(abandonPage, this.page);
 });
 
 Then("they should see abandon validation messages", function () {
   const abandonPage = new AbandonPage(this.page);
-  assert.strictEqual(abandonPage.isCurrentPage(), true);
+  assertPagePath(abandonPage, this.page);
   assert.ok(abandonPage.hasErrorSummary());
 });
 

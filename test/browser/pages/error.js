@@ -7,7 +7,7 @@ export default class PlaywrightDevPage {
   }
 
   async directlyAccessBaseUrl() {
-    await this.page.goto(process.env.WEBSITE_HOST || "http://localhost:5020");
+    await this.page.goto(process.env.WEBSITE_HOST);
   }
 
   getErrorTitle() {
