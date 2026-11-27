@@ -1,10 +1,11 @@
 import { Then, When } from "@cucumber/cucumber";
 import assert from "node:assert";
+import { assertPagePath } from "../support/assertPagePath.js";
 import { NinoPage } from "../pages/index.js";
 
 Then(/^they should see the national insurance number page$/, async function () {
   const ninoPage = new NinoPage(this.page);
-  assert.strictEqual(ninoPage.isCurrentPage(), true);
+  assertPagePath(ninoPage, this.page);
 });
 
 Then("they continue from national insurance number", async function () {
@@ -17,7 +18,7 @@ Then(
   async function (errorType) {
     const ninoPage = new NinoPage(this.page);
 
-    assert.strictEqual(ninoPage.isCurrentPage(), true);
+    assertPagePath(ninoPage, this.page);
     assert.ok(ninoPage.hasErrorSummary());
 
     const errorMessage = await ninoPage.hasErrorSummary().innerText();

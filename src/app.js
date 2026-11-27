@@ -33,8 +33,12 @@ import {
   SESSION_TABLE_NAME,
   SESSION_TTL,
   OVERLOAD_PROTECTION,
+  PACKAGE_NAME,
 } from "./lib/config.js";
 import checkRouter from "./app/check/index.js";
+import { getLogger } from "@govuk-one-login/di-ipv-cri-common-express/lib/logger.js";
+
+const logger = getLogger(PACKAGE_NAME);
 
 const DynamoDBStore = connectDynamoDB(session);
 
@@ -167,6 +171,8 @@ router.use(redirectAsErrorToCallback);
 
 /* Server configuration */
 const server = app.listen(PORT);
+
+logger.info(`Listening on port ${PORT}`);
 
 // AWS recommends the keep-alive duration of the target is longer than the idle timeout value of the load balancer (default 60s)
 // to prevent possible 502 errors where the target connection has already been closed

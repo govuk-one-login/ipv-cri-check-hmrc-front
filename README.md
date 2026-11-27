@@ -65,6 +65,12 @@ In order to successfully run the application, the following things are required:
 2. deployed API or mock API needs to be made available and configured
 3. a correctly formed entry point url using `client_id` and `request` OAuth parameters
 
+#### Using Docker Compose
+
+In [./test/docker] we have a Docker Compose definition that will provide the mock API and the frontend, running in containers. This is the recommended approach for local testing.
+
+See [./test/docker/README.md] for more information on using Docker Compose.
+
 #### Frontend
 
 The app will run on port 5000 by default and be available at [http://localhost:5000](http://localhost:5000).
@@ -135,7 +141,7 @@ Post merge tests can be run locally using the command `npm run test:browser -- -
 
 The following browserType are: `firefox`, `chromium` and `edge`.
 
-You can add the `BROWER` variable to the .env file with the above browser type and run `npm run test:browser`.
+You can add the `BROWSER` variable to the .env file with the above browser type and run `npm run test:browser`.
 
 ### Running the application in Docker
 

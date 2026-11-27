@@ -36,7 +36,7 @@ jobs:
 
       - name: Run tests
         run: >
-          docker compose run --rm cucumber
+          docker compose run --rm browser-tests
           npm run test:browser:deployed
         env:
           USE_LOCAL_API: false
@@ -45,7 +45,7 @@ jobs:
 
       - name: Run tests against TGW
         run: >
-          docker compose run --rm cucumber
+          docker compose run --rm browser-tests
           npm run test:browser:deployed
         env:
           USE_LOCAL_API: false

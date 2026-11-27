@@ -14,7 +14,10 @@ Given(
 
 Given("they have been redirected as a success", function () {
   const rpPage = new RelyingPartyPage(this.page);
-  assert.strictEqual(rpPage.isRelyingPartyServer(), true);
+  assert.strictEqual(
+    new URL(this.page.url()).origin,
+    rpPage.relyingPartyURL.origin
+  );
   assert.strictEqual(rpPage.hasSuccessQueryParams(), true);
 });
 
@@ -23,21 +26,30 @@ Then(
   function (err) {
     const rpPage = new RelyingPartyPage(this.page);
 
-    assert.strictEqual(rpPage.isRelyingPartyServer(), true);
+    assert.strictEqual(
+      new URL(this.page.url()).origin,
+      rpPage.relyingPartyURL.origin
+    );
     assert.strictEqual(rpPage.hasErrorQueryParams(err), true);
   }
 );
 
 Then(/^they should be redirected as a success$/, function () {
   const rpPage = new RelyingPartyPage(this.page);
-  assert.strictEqual(rpPage.isRelyingPartyServer(), true);
+  assert.strictEqual(
+    new URL(this.page.url()).origin,
+    rpPage.relyingPartyURL.origin
+  );
   assert.strictEqual(rpPage.hasSuccessQueryParams(), true);
 });
 
 Then(/^the error should be (.*)$/, function (error_code) {
   const rpPage = new RelyingPartyPage(this.page);
 
-  assert.strictEqual(rpPage.isRelyingPartyServer(), true);
+  assert.strictEqual(
+    new URL(this.page.url()).origin,
+    rpPage.relyingPartyURL.origin
+  );
   assert.strictEqual(rpPage.isErrorCode(error_code), true);
 });
 

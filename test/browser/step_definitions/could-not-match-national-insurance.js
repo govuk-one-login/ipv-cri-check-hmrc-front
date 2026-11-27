@@ -4,6 +4,7 @@ import {
   CouldNotMatchNationalInsurancePage,
   RelyingPartyPage,
 } from "../pages/index.js";
+import { assertPagePath } from "../support/assertPagePath.js";
 
 When(
   "they click continue could not match national insurance number",
@@ -44,10 +45,7 @@ Then(
   function () {
     const couldNotMatchNationalInsurancePage =
       new CouldNotMatchNationalInsurancePage(this.page);
-    assert.strictEqual(
-      couldNotMatchNationalInsurancePage.isCurrentPage(),
-      true
-    );
+    assertPagePath(couldNotMatchNationalInsurancePage, this.page);
 
     assert.ok(couldNotMatchNationalInsurancePage.hasErrorSummary());
   }
@@ -58,9 +56,6 @@ Then(
   async function () {
     const couldNotMatchNationalInsurancePage =
       new CouldNotMatchNationalInsurancePage(this.page);
-    assert.strictEqual(
-      couldNotMatchNationalInsurancePage.isCurrentPage(),
-      true
-    );
+    assertPagePath(couldNotMatchNationalInsurancePage, this.page);
   }
 );
