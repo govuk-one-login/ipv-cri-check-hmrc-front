@@ -21,7 +21,7 @@ Feature: Happy path
     When they continue from national insurance number
     Then they should be redirected as a success
 
-  @mock-api:success @device-intelligence @post-merge
+  @mock-api:success @device-intelligence @post-merge @deployed-stack-only
   Scenario: Happy path with di-device-intelligence cookie
     Given that "Happy Harriet" user is going through the system
     And they have started the journey

@@ -26,7 +26,7 @@ resources:
     response:
       statusCode: 201
       template: true
-      content: '{"session_id": "${stores.testStore.cid}","state": "sT@t3","redirect_uri": "http://localhost:8085/return"}'
+      content: '{"session_id": "${stores.testStore.cid}","state": "sT@t3","redirect_uri": "${env.REDIRECT_BASE_URL:-http://localhost:8080}/return"}'
 
   - method: POST
     path: /session
@@ -61,7 +61,7 @@ resources:
             "value":"auth-code-${random.uuid()}"
           },
           "state":"sT@t3",
-          "redirect_uri":"http://localhost:8085/return"
+          "redirect_uri":"${env.REDIRECT_BASE_URL:-http://localhost:8080}/return"
         }
 
   - method: GET
@@ -73,7 +73,7 @@ resources:
       statusCode: 403
       content: |
         {
-          "redirect_uri": "http://localhost:8085/return",
+          "redirect_uri": "${env.REDIRECT_BASE_URL:-http://localhost:8080}/return",
           "oauth_error": {
             "error_description": "gateway",
             "error": "access_denied"
@@ -83,10 +83,11 @@ resources:
   - method: GET
     path: /authorization
     response:
+      template: true
       statusCode: 400
       content: |
         {
-          "redirect_uri": "http://localhost:8085/return",
+          "redirect_uri": "${env.REDIRECT_BASE_URL:-http://localhost:8080}/return",
           "oauth_error": {
             "error_description": "gateway",
             "error": "server_error"
@@ -159,10 +160,11 @@ resources:
   - method: POST
     path: /check
     response:
+      template: true
       statusCode: 500
       content: |
         {
-          "redirect_uri": "http://localhost:8085/return",
+          "redirect_uri": "${env.REDIRECT_BASE_URL:-http://localhost:8080}/return",
           "oauth_error": {
             "error_description": "gateway",
             "error": "server_error"

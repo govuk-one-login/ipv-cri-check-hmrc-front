@@ -50,16 +50,36 @@ const dynamoDBSessionStore = new DynamoDBStore({
 const sessionConfig = {
   cookieName: "service_session",
   secret: SESSION_SECRET,
-  cookieOptions: { maxAge: SESSION_TTL },
+  cookieOptions: {
+    maxAge: SESSION_TTL,
+    sameSite: "lax",
+    ...(process.env.SESSION_COOKIE_SECURE === "false" && { secure: false }),
+    ...(process.env.SESSION_COOKIE_DOMAIN && { domain: process.env.SESSION_COOKIE_DOMAIN }),
+  },
   ...(SESSION_TABLE_NAME && { sessionStore: dynamoDBSessionStore }),
 };
+
+const disableUpgradeInsecure = process.env.DISABLE_UPGRADE_INSECURE_REQUESTS === "true";
+const baseHelmetConfig = getHelmetConfig();
+
+const helmetConfig = disableUpgradeInsecure
+  ? {
+      ...baseHelmetConfig,
+      contentSecurityPolicy: {
+        directives: {
+          ...baseHelmetConfig.contentSecurityPolicy.directives,
+          "upgrade-insecure-requests": null,
+        },
+      },
+    }
+  : baseHelmetConfig;
 
 const { app, router } = await appSetup({
   config: { APP_ROOT: import.meta.dirname },
   port: false, /// Disabling the bootstrap starting the server.
   host: "0.0.0.0",
   session: sessionConfig,
-  helmet: getHelmetConfig(),
+  helmet: helmetConfig,
   redis: SESSION_TABLE_NAME ? false : getRedisConfig(),
   urls: {
     public: "/public",

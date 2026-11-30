@@ -9,7 +9,10 @@ import {
 } from "@cucumber/cucumber";
 
 // FIXME This is large due to cold starts
-setDefaultTimeout(30 * 1000);
+const timeout = process.env.CUCUMBER_TIMEOUT
+  ? parseInt(process.env.CUCUMBER_TIMEOUT, 10)
+  : 30 * 1000;
+setDefaultTimeout(timeout);
 
 const browserTypes = {
   chromium,

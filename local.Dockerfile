@@ -13,7 +13,7 @@ COPY . ./
 RUN npm run build
 
 HEALTHCHECK --interval=10s --timeout=2s --start-period=5s --retries=3 \
-  CMD curl -f "http://localhost:$PORT/healthcheck" || exit 1
+  CMD wget -q --spider "http://localhost:$PORT/healthcheck" || exit 1
 
 # node
 USER 1000

@@ -5,10 +5,12 @@ services:
     image: outofcoffee/imposter:3.25.1
     volumes:
       - "../imposter:/opt/imposter/config"
+    ports:
+      - "8080:8080"
     environment:
       JAVA_TOOL_OPTIONS: "-XX:-UseContainerSupport"
       IMPOSTER_LOG_SUMMARY: TRUE
-      IMPOSTER_LOG_RESPONSE_BODY: true
+      REDIRECT_BASE_URL: http://mocks:8080
 
   frontend:
     container_name: frontend
@@ -16,13 +18,17 @@ services:
       context: ../..
       dockerfile: local.Dockerfile
     environment:
-      REDIS_SESSION_URL: db
       API_BASE_URL: http://mocks:8080
-      PORT: 5050
+      PORT: 5000
       NODE_ENV: development
-      DEVICE_INTELLIGENCE_DOMAIN: localhost
+      DEVICE_INTELLIGENCE_DOMAIN: frontend
+      SESSION_COOKIE_SECURE: "false"
+      FRONTEND_DOMAIN: frontend
+      GA4_CONTAINER_ID: ""
+      DEBUG: "hmpo:*"
+      DISABLE_UPGRADE_INSECURE_REQUESTS: "true"
     ports:
-      - "5050:5050"
+      - "5050:5000"
     depends_on:
       - mocks
 
@@ -33,9 +39,10 @@ services:
       dockerfile: test/browser/pre-merge.Dockerfile
     environment:
       USE_LOCAL_API: ${USE_LOCAL_API:-true}
-      WEBSITE_HOST: ${WEBSITE_HOST:-http://frontend:5050}
-      RELYING_PARTY_URL: ${RELYING_PARTY_URL:-http://ipv-core-stub:8085}
+      WEBSITE_HOST: ${WEBSITE_HOST:-http://frontend:5000}
+      RELYING_PARTY_URL: ${RELYING_PARTY_URL:-http://mocks:8080}
       BROWSER: ${BROWSER:-chromium}
+      CUCUMBER_TIMEOUT: "60000"
 
       AWS_REGION: ${AWS_REGION:-}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
@@ -44,6 +51,9 @@ services:
 
     volumes:
       - ./reports:/reports
+    depends_on:
+      frontend:
+        condition: service_healthy
 
   visual:
     container_name: visual
@@ -53,14 +63,14 @@ services:
     environment:
       USE_LOCAL_API: true
       GITHUB_ACTIONS: true
-      WEBSITE_HOST: http://frontend:5050
+      WEBSITE_HOST: http://frontend:5000
       RELYING_PARTY_URL: "http://ipv-core-stub:8085"
       BROWSER: ${BROWSER:-chromium}
     volumes:
       - ../../test/visual/snapshots:/app/test/visual/snapshots
     depends_on:
-      - mocks
-      - frontend
+      frontend:
+        condition: service_healthy
     command: ["npm", "run", "test:visual"]
 
   ipv-core-stub:
