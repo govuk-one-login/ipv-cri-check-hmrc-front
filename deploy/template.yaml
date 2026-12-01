@@ -663,59 +663,6 @@ Resources:
         - Key: Environment
           Value: !Sub "${Environment}"
 
-  ECSTaskRole:
-    Type: "AWS::IAM::Role"
-    Properties:
-      AssumeRolePolicyDocument:
-        Statement:
-          - Action: "sts:AssumeRole"
-            Effect: Allow
-            Principal:
-              Service: ecs-tasks.amazonaws.com
-        Version: 2012-10-17
-      Policies:
-        - PolicyName: DynamoDBSessionAccess
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - "dynamodb:BatchGetItem"
-                  - "dynamodb:DescribeTable"
-                  - "dynamodb:GetItem"
-                  - "dynamodb:Query"
-                  - "dynamodb:Scan"
-                  - "dynamodb:BatchWriteItem"
-                  - "dynamodb:DeleteItem"
-                  - "dynamodb:UpdateItem"
-                  - "dynamodb:PutItem"
-                Resource:
-                  - !GetAtt SessionsTable.Arn
-        - PolicyName: DynatraceGetSecrets
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - "secretsmanager:GetSecretValue" #pragma: allowlist secret
-                Resource:
-                  - "arn:aws:secretsmanager:eu-west-2:216552277552:secret:DynatraceNonProductionVariables*"
-                  - "arn:aws:secretsmanager:eu-west-2:216552277552:secret:DynatraceProductionVariables*"
-              - Effect: Allow
-                Action:
-                  - "secretsmanager:ListSecrets" #pragma: allowlist secret
-                Resource:
-                  - "arn:aws:secretsmanager:eu-west-2:216552277552:secret:*"
-              - Effect: Allow
-                Action:
-                  - "kms:Decrypt"
-                Resource:
-                  - "arn:aws:kms:eu-west-2:216552277552:key/*"
-      PermissionsBoundary: !If
-        - UsePermissionsBoundary
-        - !Ref PermissionsBoundary
-        - !Ref AWS::NoValue
-
   # Spoke VPC task roles. Same permissions as ECSTaskExecutionRole and
   # ECSTaskRole, except logs are written to ECSAccessLogsGroupTGW.
   ECSTaskExecutionRoleTGW:
