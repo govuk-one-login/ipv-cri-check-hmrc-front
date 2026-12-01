@@ -7,7 +7,6 @@ WEBSITE_HOST="https://review-hc.${ENVIRONMENT}.account.gov.uk"
 export RELYING_PARTY_URL
 export WEBSITE_HOST
 export ENVIRONMENT
-export GITHUB_ACTIONS=true
 export USE_LOCAL_API=false
 
 # This script must be copied to the root of the image filesystem in the post-merge dockerfile.
