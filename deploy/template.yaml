@@ -406,25 +406,6 @@ Resources:
       Port: 80
       Protocol: HTTP
 
-  # ECS cluster, service and task definition
-  EcsCluster:
-    Type: "AWS::ECS::Cluster"
-    Properties:
-      ClusterSettings:
-        - Name: containerInsights
-          Value: enabled
-      CapacityProviders:
-        - "FARGATE"
-      Tags:
-        - Key: Name
-          Value: !Sub "${AWS::StackName}-ECSCluster"
-        - Key: Product
-          Value: "GOV.UK Sign In"
-        - Key: System
-          Value: "Check HMRC CRI"
-        - Key: Environment
-          Value: !Sub "${Environment}"
-
   # Separate cluster for the spoke VPC service so its Container Insights
   # metrics and the cluster-level task count alarms are not mixed with
   # EcsService.
@@ -1128,74 +1109,6 @@ Resources:
         SSEEnabled: true
         SSEType: KMS
 
-  NoTaskCountAlarm:
-    Type: AWS::CloudWatch::Alarm
-    Condition: DeployAlarms
-    Properties:
-      AlarmDescription: !Sub
-        - "Check HMRC ${Environment} frontend no ECS service tasks. Runbook: ${SupportManualURL}"
-        - SupportManualURL: !FindInMap [StaticVariables, Urls, SupportManualURL]
-      ActionsEnabled: true
-      AlarmActions:
-        - !ImportValue build-notifications-CriticalAlertsTopicArn
-        - !If [
-            IsProduction,
-            !ImportValue build-notifications-PagerDutySNSTopicArn,
-            !Ref "AWS::NoValue",
-          ]
-      OKActions:
-        - !ImportValue build-notifications-WarningAlertsTopicArn
-        - !ImportValue build-notifications-CriticalAlertsTopicArn
-        - !If [
-            IsProduction,
-            !ImportValue build-notifications-PagerDutySNSTopicArn,
-            !Ref "AWS::NoValue",
-          ]
-      InsufficientDataActions:
-        - !ImportValue build-notifications-WarningAlertsTopicArn
-      MetricName: TaskCount
-      Namespace: ECS/ContainerInsights
-      Statistic: Average
-      Dimensions:
-        - Name: ClusterName
-          Value: !Ref EcsCluster
-      Period: 60
-      EvaluationPeriods: 2
-      DatapointsToAlarm: 2
-      Threshold: 1
-      ComparisonOperator: LessThanThreshold
-      TreatMissingData: breaching
-
-  OnlyOneTaskCountAlarm:
-    Type: AWS::CloudWatch::Alarm
-    Condition: DeployAlarms
-    Properties:
-      AlarmDescription: !Sub
-        - "Check ${Environment} frontend below desired ECS service tasks. Runbook: ${SupportManualURL}"
-        - SupportManualURL: !FindInMap [StaticVariables, Urls, SupportManualURL]
-      ActionsEnabled: true
-      AlarmActions:
-        - !ImportValue build-notifications-CriticalAlertsTopicArn
-        - !If [
-            IsProduction,
-            !ImportValue build-notifications-PagerDutySNSTopicArn,
-            !Ref "AWS::NoValue",
-          ]
-      OKActions: []
-      InsufficientDataActions: []
-      MetricName: TaskCount
-      Namespace: ECS/ContainerInsights
-      Statistic: Average
-      Dimensions:
-        - Name: ClusterName
-          Value: !Ref EcsCluster
-      Period: 300
-      EvaluationPeriods: 3
-      DatapointsToAlarm: 3
-      Threshold: 2
-      ComparisonOperator: LessThanThreshold
-      TreatMissingData: breaching
-
   5XXOnELBTGW:
     Type: AWS::CloudWatch::Alarm
     Condition: DeployAlarmsSpokeVpc
@@ -1274,38 +1187,6 @@ Resources:
                   Value: !GetAtt LoadBalancerTGW.LoadBalancerFullName
             Period: 300
             Stat: Sum
-
-  FELowContainerTaskCountAlarm:
-    Type: AWS::CloudWatch::Alarm
-    Condition: DeployAlarms
-    Properties:
-      AlarmName: !Sub "${AWS::StackName}-${Environment}-FELowContainerTaskCountAlarm"
-      AlarmDescription: !Sub
-        - "Trigger a warning if the running container task count drops below 2. Runbook: ${SupportManualURL}"
-        - SupportManualURL: !FindInMap [StaticVariables, Urls, SupportManualURL]
-      ActionsEnabled: true
-      AlarmActions:
-        - !ImportValue build-notifications-WarningAlertsTopicArn
-      OKActions:
-        - !ImportValue build-notifications-WarningAlertsTopicArn
-      InsufficientDataActions: []
-      EvaluationPeriods: 1
-      DatapointsToAlarm: 1
-      Threshold: 1
-      ComparisonOperator: LessThanOrEqualToThreshold
-      TreatMissingData: breaching
-      Metrics:
-        - Id: containerTaskCount
-          ReturnData: true
-          MetricStat:
-            Metric:
-              Namespace: ECS/ContainerInsights
-              MetricName: TaskCount
-              Dimensions:
-                - Name: ClusterName
-                  Value: !Ref EcsCluster
-            Period: 60
-            Stat: Minimum
 
   FEHighContainerTaskCountWarningTGW:
     Type: AWS::CloudWatch::Alarm
@@ -1731,48 +1612,6 @@ Resources:
                   Value: !GetAtt LoadBalancerTGW.LoadBalancerFullName
             Period: 60
             Stat: p99
-
-  FELowContainerTaskCountCriticalAlarm:
-    Type: AWS::CloudWatch::Alarm
-    Condition: DeployAlarms
-    Properties:
-      AlarmName: !Sub "${AWS::StackName}-FELowContainerTaskCountCriticalAlarm"
-      AlarmDescription: !Sub
-        - "Critical alert, running container task count droped below 1. Runbook: ${SupportManualURL}"
-        - SupportManualURL: !FindInMap [StaticVariables, Urls, SupportManualURL]
-      ActionsEnabled: false # to be enabled once proved stable in production
-      AlarmActions:
-        - !ImportValue build-notifications-CriticalAlertsTopicArn
-        - !If [
-            IsProduction,
-            !ImportValue build-notifications-PagerDutySNSTopicArn,
-            !Ref "AWS::NoValue",
-          ]
-      OKActions:
-        - !ImportValue build-notifications-CriticalAlertsTopicArn
-        - !If [
-            IsProduction,
-            !ImportValue build-notifications-PagerDutySNSTopicArn,
-            !Ref "AWS::NoValue",
-          ]
-      InsufficientDataActions: []
-      EvaluationPeriods: 1
-      DatapointsToAlarm: 1
-      Threshold: 0
-      ComparisonOperator: LessThanOrEqualToThreshold
-      TreatMissingData: breaching
-      Metrics:
-        - Id: containerTaskCount
-          ReturnData: true
-          MetricStat:
-            Metric:
-              Namespace: ECS/ContainerInsights
-              MetricName: TaskCount
-              Dimensions:
-                - Name: ClusterName
-                  Value: !Ref EcsCluster
-            Period: 60
-            Stat: Maximum
 
   TGWAlarmDashboard:
     Type: AWS::CloudWatch::Dashboard
