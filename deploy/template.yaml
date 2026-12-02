@@ -224,9 +224,6 @@ Resources:
               NumericLessThan:
                 "s3:TlsVersion": "1.2"
 
-  # Spoke VPC security groups, load balancer and listener.
-  # Duplicates of the cri-vpc resources above, used during the migration
-  # from cri-vpc to spoke-vpc. Traffic arrives from the CloudFront VPC origin.
   LoadBalancerSGTGW:
     Type: "AWS::EC2::SecurityGroup"
     Condition: UseSpokeVpc
@@ -294,7 +291,6 @@ Resources:
       GroupId: !GetAtt ECSSecurityGroupTGW.GroupId
       SourceSecurityGroupId: !GetAtt LoadBalancerSGTGW.GroupId
 
-  # Private Application Load Balancer in the spoke VPC
   LoadBalancerTGW:
     Type: "AWS::ElasticLoadBalancingV2::LoadBalancer"
     Condition: UseSpokeVpc
@@ -355,8 +351,6 @@ Resources:
         - Key: deregistration_delay.timeout_seconds
           Value: 30
 
-  # Green target group used by ECSBlueGreenDeploymentStackTGW for canary
-  # deployments of EcsServiceTGW.
   SecondLoadBalancerListenerTargetGroupECSTGW:
     Type: "AWS::ElasticLoadBalancingV2::TargetGroup"
     Condition: UseSpokeVpc
@@ -392,7 +386,6 @@ Resources:
       Certificates:
         - CertificateArn: !ImportValue check-hmrc-dns-records-ExternalCertificateArn
 
-  # HTTP listener for API Gateway VPC Link integration (pre-merge testing without CloudFront)
   LoadBalancerListenerTGWHttp:
     Type: "AWS::ElasticLoadBalancingV2::Listener"
     Condition: UseSpokeVpcPreMerge
@@ -406,9 +399,6 @@ Resources:
       Port: 80
       Protocol: HTTP
 
-  # Separate cluster for the spoke VPC service so its Container Insights
-  # metrics and the cluster-level task count alarms are not mixed with
-  # EcsService.
   EcsClusterTGW:
     Type: "AWS::ECS::Cluster"
     Condition: UseSpokeVpc
@@ -428,9 +418,6 @@ Resources:
         - Key: Environment
           Value: !Sub "${Environment}"
 
-  # Spoke VPC ECS service. Mirrors EcsService: when a DeploymentStrategy is
-  # set and deploySpokeVpcCanary is "true", deployments are handled by
-  # ECSBlueGreenDeploymentStackTGW.
   EcsServiceTGW:
     Type: AWS::ECS::Service
     Condition: UseSpokeVpc
@@ -490,8 +477,6 @@ Resources:
     DependsOn:
       - LoadBalancerListenerTGW
 
-  # Spoke VPC service logs, kept separate from ECSAccessLogsGroup so the
-  # fatal error alarm identifies which service failed.
   ECSAccessLogsGroupTGW:
     Type: AWS::Logs::LogGroup
     Condition: UseSpokeVpc
@@ -547,11 +532,6 @@ Resources:
       ComparisonOperator: GreaterThanOrEqualToThreshold
       TreatMissingData: notBreaching
 
-  # Fargate tasks
-
-  # Spoke VPC task definition. Identical to ECSServiceTaskDefinition except
-  # API_BASE_URL uses the spoke VPC execute-api endpoint, and logs use a
-  # separate stream prefix. Keep the two in sync.
   ECSServiceTaskDefinitionTGW:
     Type: "AWS::ECS::TaskDefinition"
     Condition: UseSpokeVpc
@@ -663,8 +643,6 @@ Resources:
         - Key: Environment
           Value: !Sub "${Environment}"
 
-  # Spoke VPC task roles. Same permissions as ECSTaskExecutionRole and
-  # ECSTaskRole, except logs are written to ECSAccessLogsGroupTGW.
   ECSTaskExecutionRoleTGW:
     Type: "AWS::IAM::Role"
     Condition: UseSpokeVpc
@@ -720,8 +698,6 @@ Resources:
         - !Ref PermissionsBoundary
         - !Ref AWS::NoValue
 
-  # SessionsTable is shared on purpose: both services must read the same
-  # sessions so journeys survive the CloudFront origin switch.
   ECSTaskRoleTGW:
     Type: "AWS::IAM::Role"
     Condition: UseSpokeVpc
@@ -788,8 +764,6 @@ Resources:
         - Fn::ImportValue: !Sub ${SpokeVpcStackName}-PrivateSubnetIdC
       SecurityGroupIds: []
 
-  # No CSLS subscription filter: this log group only exists in pre-merge
-  # stacks, which are always dev, and CSLS is not used in dev or build.
   APIGWAccessLogsGroupTGW:
     Type: AWS::Logs::LogGroup
     Condition: UseSpokeVpcPreMerge
@@ -910,8 +884,6 @@ Resources:
       Threshold: 1
       ComparisonOperator: GreaterThanOrEqualToThreshold
       TreatMissingData: notBreaching
-
-  # Spoke VPC ECS Autoscaling
 
   ECSAutoScalingTargetTGW:
     Type: AWS::ApplicationAutoScaling::ScalableTarget
@@ -1169,8 +1141,6 @@ Resources:
             Period: 60
             Stat: Minimum
 
-  # The cluster-level task count alarms count tasks from both services, so
-  # they would not fire if only the spoke service lost all of its tasks.
   NoRunningTaskCountAlarmTGW:
     Type: AWS::CloudWatch::Alarm
     Condition: DeployAlarmsSpokeVpc
@@ -1287,7 +1257,7 @@ Resources:
       AlarmDescription: !Sub
         - "Critical alert, spoke VPC service running container task count droped below 1. Runbook: ${SupportManualURL}"
         - SupportManualURL: !FindInMap [StaticVariables, Urls, SupportManualURL]
-      ActionsEnabled: false # mirrors FELowContainerTaskCountCriticalAlarm, enable once proved stable in production
+      ActionsEnabled: true
       AlarmActions:
         - !ImportValue build-notifications-CriticalAlertsTopicArn
         - !If [
@@ -1323,10 +1293,6 @@ Resources:
             Period: 60
             Stat: Maximum
 
-  # Spoke VPC traffic does not pass through ApiGwHttpEndpoint, so the
-  # API Gateway based request alarms (FE5XXErrorCriticalAlarm, FE4XXErrorAlarm,
-  # FELatencyAlarmP95, FELatencyAlarmP99) are mirrored here using the spoke
-  # load balancer metrics, with the same thresholds.
   FE5XXErrorCriticalAlarmTGW:
     Type: AWS::CloudWatch::Alarm
     Condition: DeployAlarmsSpokeVpc
@@ -1464,8 +1430,6 @@ Resources:
           ReturnData: false
           Expression: (error/invocations) * 100
 
-  # TargetResponseTime is reported in seconds (API Gateway Latency is in
-  # milliseconds), so the thresholds are 1 and 2.5 rather than 1000 and 2500.
   FELatencyAlarmP95TGW:
     Type: AWS::CloudWatch::Alarm
     Condition: DeployAlarmsSpokeVpc
@@ -1474,7 +1438,7 @@ Resources:
       AlarmDescription: !Sub
         - "Trigger the alarm if less than 95% of spoke VPC load balancer requests has a target response time of more than 1 second with a minimum of 25 requests in 2 out of the last 5 minutes. Runbook: ${SupportManualURL}"
         - SupportManualURL: !FindInMap [StaticVariables, Urls, SupportManualURL]
-      ActionsEnabled: false # mirrors FELatencyAlarmP95
+      ActionsEnabled: true
       OKActions:
         - !ImportValue build-notifications-WarningAlertsTopicArn
       AlarmActions:
@@ -1521,7 +1485,7 @@ Resources:
       AlarmDescription: !Sub
         - "Trigger the alarm if less than 99% of spoke VPC load balancer requests have a target response time of more than 2.5 second with a minimum of 150 requests in 2 out of the last 5 minutes. Runbook: ${SupportManualURL}"
         - SupportManualURL: !FindInMap [StaticVariables, Urls, SupportManualURL]
-      ActionsEnabled: false # mirrors FELatencyAlarmP99
+      ActionsEnabled: true
       OKActions:
         - !ImportValue build-notifications-WarningAlertsTopicArn
       AlarmActions:
@@ -1837,7 +1801,7 @@ Outputs:
       Name: !Sub "${AWS::StackName}-CloudfrontDistributionOriginsDomainNameTGW"
     Value: !GetAtt LoadBalancerTGW.DNSName
 
-  FrontUrlTGW:
+  FrontUrl:
     Description: The API Gateway URL for the spoke VPC frontend (for pre-merge testing without CloudFront)
     Condition: UseSpokeVpcPreMerge
     Value: !GetAtt ApiGwHttpEndpointTGW.ApiEndpoint
