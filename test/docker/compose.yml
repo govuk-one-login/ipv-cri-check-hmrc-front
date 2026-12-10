@@ -30,7 +30,7 @@ services:
       API_BASE_URL: http://localhost:8080
       NODE_ENV: development
       DEVICE_INTELLIGENCE_DOMAIN: localhost
-      LOG_LEVEL: trace
+      LOG_LEVEL: debug
     depends_on:
       - api-mock
 

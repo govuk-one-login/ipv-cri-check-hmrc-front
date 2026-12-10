@@ -2,7 +2,7 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-export const PACKAGE_NAME = "di-ipv-cri-check-hmrc-front";
+export const APP_NAME = "di-ipv-cri-check-hmrc-front";
 
 export const API = {
   BASE_URL: process.env.API_BASE_URL || "http://localhost:8080",
