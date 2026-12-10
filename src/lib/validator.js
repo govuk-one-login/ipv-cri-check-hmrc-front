@@ -1,4 +1,10 @@
+import { getLogger } from "@govuk-one-login/di-ipv-cri-common-express/lib/logger.js";
+import { APP_NAME } from "./config.js";
+
+const logger = getLogger(`${APP_NAME}/lib/validator`);
+
 export const isValidNino = (value) => {
+  logger.trace(`Validating NINo`);
   const formattedValue = value.replaceAll(" ", "").toUpperCase();
 
   const formatRegex = /^[A-Z]{2}\d{6}[A-Z]$/i;
@@ -6,17 +12,33 @@ export const isValidNino = (value) => {
 };
 
 export const invalidCharacters = (value) => {
+  logger.trace(`Checking for invalid characters`);
   const formattedValue = value.replaceAll(" ", "").toUpperCase();
 
-  const prefixRegex = /^(?:BG|GB|KN|NK|NT|TN|ZZ)/;
-  const firstLetterRegex = /^[DFIQUV][A-Z]/;
-  const secondLetterRegex = /^[A-Z][DFIQUVO]/;
-  const lastLetterRegex = /[A-Z]{2}\d{6}[^ABCD]$/;
+  const prefixInvalid = /^(?:BG|GB|KN|NK|NT|TN|ZZ)/.test(formattedValue);
+  const firstLetterInvalid = /^[DFIQUV][A-Z]/.test(formattedValue);
+  const secondLetterInvalid = /^[A-Z][DFIQUVO]/.test(formattedValue);
+  const lastLetterInvalid = /[A-Z]{2}\d{6}[^ABCD]$/.test(formattedValue);
 
-  return !(
-    prefixRegex.test(formattedValue) ||
-    firstLetterRegex.test(formattedValue) ||
-    secondLetterRegex.test(formattedValue) ||
-    lastLetterRegex.test(formattedValue)
+  const isValid = !(
+    prefixInvalid ||
+    firstLetterInvalid ||
+    secondLetterInvalid ||
+    lastLetterInvalid
   );
+
+  logger.debug(
+    {
+      matches: {
+        overall: isValid,
+        prefixInvalid,
+        firstLetterInvalid,
+        secondLetterInvalid,
+        lastLetterInvalid,
+      },
+    },
+    `Checked NINo for invalid characters`
+  );
+
+  return isValid;
 };
